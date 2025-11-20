@@ -1,0 +1,308 @@
+{% extends 'teacher/teacher_base.html' %}
+
+{% block title %}Teacher Dashboard - Survey System{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2><i class="fas fa-chart-line"></i> Dashboard</h2>
+    <p class="text-muted">Welcome, {{ user.first_name }}! Here's an overview of your surveys and analytics.</p>
+</div>
+
+<!-- Quick Stats -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card stats-card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h3 class="mb-0">{{ total_surveys }}</h3>
+                        <p class="mb-0">Total Surveys</p>
+                    </div>
+                    <div>
+                        <i class="fas fa-poll fa-3x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stats-card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h3 class="mb-0">{{ total_responses }}</h3>
+                        <p class="mb-0">Total Responses</p>
+                    </div>
+                    <div>
+                        <i class="fas fa-users fa-3x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stats-card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h3 class="mb-0">{{ open_surveys_count }}</h3>
+                        <p class="mb-0">Open Surveys</p>
+                    </div>
+                    <div>
+                        <i class="fas fa-check-circle fa-3x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stats-card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h3 class="mb-0">{{ recent_responses }}</h3>
+                        <p class="mb-0">Recent (7 days)</p>
+                    </div>
+                    <div>
+                        <i class="fas fa-clock fa-3x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Overview/Summary Section -->
+<div class="row mb-4">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-chart-bar"></i> Overview & Summary</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <div class="d-flex justify-content-between align-items-center p-3 bg-light rounded">
+                            <div>
+                                <strong>Active Surveys</strong>
+                                <p class="mb-0 text-muted">{{ active_surveys }} out of {{ total_surveys }}</p>
+                            </div>
+                            <div class="text-primary">
+                                <i class="fas fa-chart-line fa-2x"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="d-flex justify-content-between align-items-center p-3 bg-light rounded">
+                            <div>
+                                <strong>Closed Surveys</strong>
+                                <p class="mb-0 text-muted">{{ closed_surveys_count }} surveys</p>
+                            </div>
+                            <div class="text-danger">
+                                <i class="fas fa-lock fa-2x"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="d-flex justify-content-between align-items-center p-3 bg-light rounded">
+                            <div>
+                                <strong>Average Responses</strong>
+                                <p class="mb-0 text-muted">{{ avg_responses_per_survey }} per survey</p>
+                            </div>
+                            <div class="text-success">
+                                <i class="fas fa-calculator fa-2x"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="d-flex justify-content-between align-items-center p-3 bg-light rounded">
+                            <div>
+                                <strong>Response Rate</strong>
+                                <p class="mb-0 text-muted">
+                                    {% if total_surveys > 0 %}
+                                        {{ total_responses|floatformat:0 }} responses
+                                    {% else %}
+                                        No data yet
+                                    {% endif %}
+                                </p>
+                            </div>
+                            <div class="text-info">
+                                <i class="fas fa-percentage fa-2x"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-trophy"></i> Top Surveys</h5>
+            </div>
+            <div class="card-body">
+                {% if surveys_with_counts %}
+                    <ul class="list-group list-group-flush">
+                        {% for survey in surveys_with_counts %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div class="flex-grow-1">
+                                <strong>{{ survey.title|truncatechars:25 }}</strong>
+                                <br>
+                                <small class="text-muted">{{ survey.response_count }} responses</small>
+                            </div>
+                            <a href="{% url 'analytics' survey.id %}" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-chart-bar"></i>
+                            </a>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="text-muted text-center">No survey data yet</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Survey Management Section -->
+<div class="card" id="surveys">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">
+            <i class="fas fa-list"></i> Survey Management
+        </h5>
+        <a href="{% url 'manage_surveys' %}" class="btn btn-outline-primary btn-sm">
+            <i class="fas fa-edit"></i> Survey Builder
+        </a>
+    </div>
+    <div class="card-body">
+        {% if surveys %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Description</th>
+                        <th>Due Date</th>
+                        <th>Status</th>
+                        <th>Responses</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="surveys-table-body">
+                    {% for survey in surveys %}
+                    <tr data-survey-id="{{ survey.id }}" data-due-date="{{ survey.due_date|date:'c' }}">
+                        <td>{{ survey.title }}</td>
+                        <td>{{ survey.description|truncatechars:50 }}</td>
+                        <td>{{ survey.due_date|date:"M d, Y h:i A" }}</td>
+                        <td class="survey-status-cell">
+                            {% if survey.is_active %}
+                                {% if survey.is_open %}
+                                    <span class="badge bg-success status-badge">Open</span>
+                                    <small class="text-muted d-block status-detail">Until {{ survey.due_date|date:"M d, Y h:i A" }}</small>
+                                {% else %}
+                                    <span class="badge bg-danger status-badge">Closed</span>
+                                    <small class="text-muted d-block status-detail">Deadline: {{ survey.due_date|date:"M d, Y h:i A" }}</small>
+                                {% endif %}
+                            {% else %}
+                                <span class="badge bg-secondary status-badge">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge bg-info">{{ survey.responses.count }}</span>
+                        </td>
+                        <td>
+                            <div class="btn-group" role="group">
+                                <a href="{% url 'edit_survey' survey.id %}" class="btn btn-sm btn-outline-primary" title="Edit Survey">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <a href="{% url 'response_management' survey.id %}" class="btn btn-sm btn-outline-success" title="View Responses">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                <a href="{% url 'analytics' survey.id %}" class="btn btn-sm btn-outline-info" title="Analytics">
+                                    <i class="fas fa-chart-bar"></i>
+                                </a>
+                                <a href="{% url 'delete_survey' survey.id %}" class="btn btn-sm btn-outline-danger" title="Delete Survey">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-poll fa-4x text-muted mb-3"></i>
+            <h5>No surveys created yet</h5>
+            <p class="text-muted">Head to the Survey Builder to create your first survey!</p>
+            <a href="{% url 'manage_surveys' %}" class="btn btn-primary">
+                <i class="fas fa-edit"></i> Go to Survey Builder
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+// Real-time survey status update (checks every 30 seconds)
+document.addEventListener('DOMContentLoaded', function() {
+    function updateSurveyStatuses() {
+        const rows = document.querySelectorAll('#surveys-table-body tr[data-survey-id]');
+        const now = new Date();
+        
+        rows.forEach(function(row) {
+            const dueDateStr = row.getAttribute('data-due-date');
+            if (!dueDateStr) return;
+            
+            const dueDate = new Date(dueDateStr);
+            const statusCell = row.querySelector('.survey-status-cell');
+            
+            if (!statusCell) return;
+            
+            const isOpen = now <= dueDate;
+            const isActive = row.querySelector('.badge.bg-secondary') === null;
+            
+            if (isActive) {
+                let statusBadge = statusCell.querySelector('.status-badge');
+                let statusDetail = statusCell.querySelector('.status-detail');
+                
+                if (!statusBadge) {
+                    statusBadge = document.createElement('span');
+                    statusBadge.className = 'badge status-badge';
+                    statusDetail = document.createElement('small');
+                    statusDetail.className = 'text-muted d-block status-detail';
+                    
+                    statusCell.innerHTML = '';
+                    statusCell.appendChild(statusBadge);
+                    statusCell.appendChild(statusDetail);
+                }
+                
+                const dueDateFormatted = dueDate.toLocaleString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric',
+                    hour: 'numeric',
+                    minute: '2-digit',
+                    timeZone: 'Asia/Manila',
+                    hour12: true
+                });
+                
+                if (isOpen) {
+                    statusBadge.className = 'badge bg-success status-badge';
+                    statusBadge.textContent = 'Open';
+                    statusDetail.textContent = 'Until ' + dueDateFormatted;
+                } else {
+                    statusBadge.className = 'badge bg-danger status-badge';
+                    statusBadge.textContent = 'Closed';
+                    statusDetail.textContent = 'Deadline: ' + dueDateFormatted;
+                }
+            }
+        });
+    }
+    
+    updateSurveyStatuses();
+    setInterval(updateSurveyStatuses, 30000);
+});
+</script>
+{% endblock %}

@@ -1,0 +1,194 @@
+{% extends 'teacher/teacher_base.html' %}
+
+{% block title %}Student Verification - Survey System{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2><i class="fas fa-user-check"></i> Student Verification</h2>
+    <p class="text-muted">Verify new student accounts. Once verified, students can log in and will appear in Manage Students.</p>
+</div>
+
+<!-- Statistics Card -->
+<div class="row mb-4">
+    <div class="col-md-4 mb-3">
+        <div class="card stats-card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h3 class="mb-0">{{ total_unverified }}</h3>
+                        <p class="mb-0">Unverified Students</p>
+                    </div>
+                    <div>
+                        <i class="fas fa-user-clock fa-3x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Unverified Students List -->
+{% if students_with_requests %}
+<div class="card">
+    <div class="card-header bg-warning text-dark">
+        <h5 class="mb-0">
+            <i class="fas fa-list"></i> Students Pending Verification
+            <span class="badge bg-dark">{{ total_unverified }} unverified</span>
+        </h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Student Name</th>
+                        <th>Username</th>
+                        <th>Email</th>
+                        <th>Requested Section</th>
+                        <th>Registered</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in students_with_requests %}
+                    {% with student=item.student requests=item.requests %}
+                    <tr>
+                        <td>
+                            <strong>{{ student.first_name }} {{ student.last_name }}</strong>
+                        </td>
+                        <td>
+                            <small class="text-muted">@{{ student.username }}</small>
+                        </td>
+                        <td>{{ student.email }}</td>
+                        <td>
+                            {% if requests %}
+                                {% for req in requests %}
+                                    <span class="badge bg-primary">{{ req.section.name }}</span>
+                                    {% if not forloop.last %}<br>{% endif %}
+                                {% endfor %}
+                            {% else %}
+                                <span class="text-muted">No section requested</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <small>{{ student.date_joined|date:"M d, Y h:i A" }}</small>
+                        </td>
+                        <td>
+                            <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#studentReviewModal{{ student.id }}">
+                                <i class="fas fa-eye"></i> Review
+                            </button>
+                        </td>
+                    </tr>
+                    <!-- Review Modal -->
+                    <div class="modal fade" id="studentReviewModal{{ student.id }}" tabindex="-1" aria-labelledby="studentReviewModalLabel{{ student.id }}" aria-hidden="true">
+                        <div class="modal-dialog modal-lg modal-dialog-centered">
+                            <div class="modal-content">
+                                <div class="modal-header bg-warning text-dark">
+                                    <h5 class="modal-title" id="studentReviewModalLabel{{ student.id }}">
+                                        <i class="fas fa-user-check"></i> Review Student
+                                    </h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <div class="row g-3 mb-3">
+                                        <div class="col-md-6">
+                                            <small class="text-muted text-uppercase">Full Name</small>
+                                            <p class="fw-semibold mb-0">{{ student.first_name }} {{ student.last_name }}</p>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <small class="text-muted text-uppercase">Username</small>
+                                            <p class="fw-semibold mb-0">{{ student.username }}</p>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <small class="text-muted text-uppercase">Status</small>
+                                            <p class="fw-semibold mb-0 text-danger">Pending Verification</p>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <small class="text-muted text-uppercase">Email</small>
+                                            <p class="mb-0">{{ student.email }}</p>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <small class="text-muted text-uppercase">Registered</small>
+                                            <p class="mb-0">{{ student.date_joined|date:"M d, Y h:i A" }}</p>
+                                        </div>
+                                    </div>
+                                    <div class="border rounded p-3">
+                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                            <div>
+                                                <small class="text-muted text-uppercase">Section Requests</small>
+                                                <h6 class="mb-0">Review pending requests before approval</h6>
+                                            </div>
+                                            {% if requests %}
+                                                <span class="badge bg-primary">{{ requests|length }} pending</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary">None</span>
+                                            {% endif %}
+                                        </div>
+                                        {% if requests %}
+                                            {% for req in requests %}
+                                            <div class="border rounded p-3 mb-2">
+                                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                                    <div>
+                                       
+                                                        <p class="mb-0 fw-semibold">{{ req.section.name }}</p>
+                                                        <small class="text-muted">Requested {{ req.requested_at|date:"M d, Y h:i A" }}</small>
+                                                    </div>
+                                                    <div class="d-flex gap-2">
+                                                        <form method="post" action="{% url 'approve_section_request' req.id %}">
+                                                            {% csrf_token %}
+                                                            <button type="submit" class="btn btn-sm btn-success" onclick="return confirm('Approve and verify this student for {{ req.section.name }}?');">
+                                                                <i class="fas fa-check"></i> Approve & Verify
+                                                            </button>
+                                                        </form>
+                                                        <form method="post" action="{% url 'reject_section_request' req.id %}">
+                                                            {% csrf_token %}
+                                                            <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Reject this section request?');">
+                                                                <i class="fas fa-times"></i> Reject
+                                                            </button>
+                                                        </form>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            {% endfor %}
+                                        {% else %}
+                                            <div class="alert alert-info mb-0">
+                                                <i class="fas fa-info-circle"></i> This student has not requested a section yet. You can still verify their account below.
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="modal-footer justify-content-between">
+                                    <small class="text-muted">Verify only after confirming student details.</small>
+                                    <div class="d-flex gap-2">
+                                        {% if not requests %}
+                                        <form method="post" action="{% url 'verify_student' student.id %}">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-success" onclick="return confirm('Verify this student account?');">
+                                                <i class="fas fa-check-circle"></i> Verify Student
+                                            </button>
+                                        </form>
+                                        {% endif %}
+                                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endwith %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="card">
+    <div class="card-body text-center py-5">
+        <i class="fas fa-check-circle fa-4x text-success mb-3"></i>
+        <h5>No Unverified Students</h5>
+        <p class="text-muted">All student accounts have been verified.</p>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+

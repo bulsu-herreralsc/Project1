@@ -1,0 +1,201 @@
+{% extends 'teacher/teacher_base.html' %}
+
+{% block title %}Survey Builder - Survey System{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2><i class="fas fa-edit"></i> Survey Builder</h2>
+    <p class="text-muted">Create, edit, and manage your surveys.</p>
+</div>
+
+<!-- Survey Management Section -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">
+            <i class="fas fa-list"></i> All Surveys
+        </h5>
+        <a href="{% url 'survey_builder' %}" class="btn btn-primary btn-sm">
+            <i class="fas fa-plus"></i> Create New Survey
+        </a>
+    </div>
+    <div class="card-body">
+        <form method="get" class="row g-3 align-items-end mb-3">
+            <div class="col-md-6">
+                <label for="search-input" class="form-label fw-semibold">Search by Title</label>
+                <input type="text" id="search-input" name="search" value="{{ search_query|default:'' }}" class="form-control" placeholder="Enter survey title...">
+            </div>
+            <div class="col-md-3">
+                <label for="status-filter" class="form-label fw-semibold">Status</label>
+                <select id="status-filter" name="status" class="form-select">
+                    <option value="" {% if not status_filter %}selected{% endif %}>All</option>
+                    <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+                    <option value="closed" {% if status_filter == 'closed' %}selected{% endif %}>Closed</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label d-block opacity-0">Actions</label>
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary flex-grow-1">
+                        <i class="fas fa-search"></i> Apply
+                    </button>
+                    <a href="{% url 'manage_surveys' %}" class="btn btn-outline-secondary flex-grow-1">
+                        Reset
+                    </a>
+                </div>
+            </div>
+        </form>
+        {% if surveys %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Description</th>
+                        <th>Due Date</th>
+                        <th>Status</th>
+                        <th>Responses</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="surveys-table-body">
+                    {% for survey in surveys %}
+                    <tr data-survey-id="{{ survey.id }}" data-due-date="{{ survey.due_date|date:'c' }}" data-is-published="{{ survey.is_published|yesno:'true,false' }}">
+                        <td>{{ survey.title }}</td>
+                        <td>{{ survey.description|truncatechars:50 }}</td>
+                        <td>{{ survey.due_date|date:"M d, Y h:i A" }}</td>
+                        <td class="survey-status-cell">
+                            {% if not survey.is_published %}
+                                <span class="badge bg-warning text-dark status-badge">Draft</span>
+                                <small class="text-muted d-block status-detail">Publish to make it visible to students</small>
+                            {% elif survey.is_active %}
+                                {% if survey.is_open %}
+                                    <span class="badge bg-success status-badge">Open</span>
+                                    <small class="text-muted d-block status-detail">Until {{ survey.due_date|date:"M d, Y h:i A" }}</small>
+                                {% else %}
+                                    <span class="badge bg-danger status-badge">Closed</span>
+                                    <small class="text-muted d-block status-detail">Deadline: {{ survey.due_date|date:"M d, Y h:i A" }}</small>
+                                {% endif %}
+                            {% else %}
+                                <span class="badge bg-secondary status-badge">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge bg-info">{{ survey.responses.count }}</span>
+                        </td>
+                        <td>
+                            <div class="d-flex flex-wrap gap-1">
+                                {% if survey.is_published %}
+                                <form action="{% url 'unpublish_survey' survey.id %}" method="post" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-warning" title="Unpublish Survey">
+                                        <i class="fas fa-eye-slash"></i>
+                                    </button>
+                                </form>
+                                {% else %}
+                                <form action="{% url 'publish_survey' survey.id %}" method="post" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-success" title="Publish Survey">
+                                        <i class="fas fa-bullhorn"></i>
+                                    </button>
+                                </form>
+                                {% endif %}
+                                <a href="{% url 'edit_survey' survey.id %}" class="btn btn-sm btn-outline-primary" title="Edit Survey">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <a href="{% url 'response_management' survey.id %}" class="btn btn-sm btn-outline-success" title="View Responses">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                <a href="{% url 'analytics' survey.id %}" class="btn btn-sm btn-outline-info" title="Analytics">
+                                    <i class="fas fa-chart-bar"></i>
+                                </a>
+                                <a href="{% url 'delete_survey' survey.id %}" class="btn btn-sm btn-outline-danger" title="Delete Survey">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-poll fa-4x text-muted mb-3"></i>
+            <h5>No surveys created yet</h5>
+            <p class="text-muted">Create your first survey to get started!</p>
+            <a href="{% url 'survey_builder' %}" class="btn btn-primary">
+                <i class="fas fa-plus"></i> Create Your First Survey
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+// Real-time survey status update (checks every 30 seconds)
+document.addEventListener('DOMContentLoaded', function() {
+    function updateSurveyStatuses() {
+        const rows = document.querySelectorAll('#surveys-table-body tr[data-survey-id]');
+        const now = new Date();
+        
+        rows.forEach(function(row) {
+            const isPublished = row.getAttribute('data-is-published') === 'true';
+            if (!isPublished) {
+                return;
+            }
+            const dueDateStr = row.getAttribute('data-due-date');
+            if (!dueDateStr) return;
+            
+            const dueDate = new Date(dueDateStr);
+            const statusCell = row.querySelector('.survey-status-cell');
+            
+            if (!statusCell) return;
+            
+            const isOpen = now <= dueDate;
+            const isActive = row.querySelector('.badge.bg-secondary') === null;
+            
+            if (isActive) {
+                let statusBadge = statusCell.querySelector('.status-badge');
+                let statusDetail = statusCell.querySelector('.status-detail');
+                
+                if (!statusBadge) {
+                    statusBadge = document.createElement('span');
+                    statusBadge.className = 'badge status-badge';
+                    statusDetail = document.createElement('small');
+                    statusDetail.className = 'text-muted d-block status-detail';
+                    
+                    statusCell.innerHTML = '';
+                    statusCell.appendChild(statusBadge);
+                    statusCell.appendChild(statusDetail);
+                }
+                
+                const dueDateFormatted = dueDate.toLocaleString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric',
+                    hour: 'numeric',
+                    minute: '2-digit',
+                    timeZone: 'Asia/Manila',
+                    hour12: true
+                });
+                
+                if (isOpen) {
+                    statusBadge.className = 'badge bg-success status-badge';
+                    statusBadge.textContent = 'Open';
+                    statusDetail.textContent = 'Until ' + dueDateFormatted;
+                } else {
+                    statusBadge.className = 'badge bg-danger status-badge';
+                    statusBadge.textContent = 'Closed';
+                    statusDetail.textContent = 'Deadline: ' + dueDateFormatted;
+                }
+            }
+        });
+    }
+    
+    updateSurveyStatuses();
+    setInterval(updateSurveyStatuses, 30000);
+});
+</script>
+{% endblock %}
+
+
